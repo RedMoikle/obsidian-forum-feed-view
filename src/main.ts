@@ -32,6 +32,15 @@ class ForumFeedView extends BasesView {
 			cls: 'forum-feed-card-title'
 		});
 
+		//helper function to scroll to the top of the card when the expanded card is contracted
+		const scrollToCardTop = () => {
+			//only scroll if the top of the card has been scrolled out of view
+			const cardTop = cardEl.getBoundingClientRect().top;
+			if (cardTop < 0) {
+				cardEl.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+			}
+		}
+
 		//helper function to open the note when the title is clicked
 		const openNote = (evt:MouseEvent) => {
 			const newTab = Keymap.isModEvent(evt);
