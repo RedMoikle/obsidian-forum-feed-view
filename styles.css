@@ -1,8 +1,78 @@
-/*
+.forum-feed-container {
+    display:flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    height:auto;
+    min-height: 100px;
+    overflow-y: visible;
+}
 
-This CSS file will be included with your plugin, and
-available in the app when your plugin is enabled.
+.forum-feed-card {
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    background-color: var(--background-secondary);
+}
+.forum-feed-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 6px;
+}
 
-If your plugin does not need CSS, delete this file.
+.forum-feed-card h3 {
+    margin-top: 0;
+}
+.forum-feed-card-title {
+    margin: 0;
+    cursor: pointer;
+    color: var(--text-normal);
+}
+.forum-feed-card-title:hover {
+    color: var(--text-accent);
+    text-decoration: underline;
+}
 
-*/
+.forum-feed-toggle-button {
+    padding: 4px;
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+
+.forum-feed-toggle-button:hover {
+    color: var(--text-normal);
+    background-color: var(--background-modifier-hover);
+}
+
+.forum-feed-card p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.9em;
+}
+
+.forum-feed-body {
+    white-space: pre-wrap;
+    margin-bottom: 8px;
+}
+
+.forum-feed-props {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.forum-feed-prop-badge {
+    font-size: 0.8em;
+    padding: 2px 8px;
+    border-radius: 12px;
+    background-color: var(--background-primary);
+    border: 1px solid var(--background-modifier-border);
+    color: var(--text-muted);
+}

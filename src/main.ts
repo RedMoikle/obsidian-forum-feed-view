@@ -1,134 +1,131 @@
 import {
-	Editor,
-	MarkdownView,
-	MarkdownFileInfo,
-	Modal,
-	Notice,
-	Plugin,
+	Plugin, BasesView, QueryController, setIcon, BasesEntry, 
+	getFrontMatterInfo, Keymap, MarkdownRenderer
 } from 'obsidian';
-import {
-	DEFAULT_SETTINGS,
-	MyPluginSettings,
-	SampleSettingTab,
-} from './settings';
 
-// Remember to rename these classes and interfaces!
+const VIEW_TYPE = 'forum-feed';
 
-/**
- * The plugin's entry point. Obsidian creates one instance of this class
- * when the plugin is enabled and calls {@link MyPlugin.onload}.
- */
-export default class MyPlugin extends Plugin {
-	/** The current settings, loaded in {@link MyPlugin.onload}. */
-	settings!: MyPluginSettings;
-
-	/**
-	 * Called when the plugin is enabled. Register commands, views and
-	 * event handlers here, so Obsidian can remove them when the plugin
-	 * is disabled.
-	 */
-	async onload() {
-		await this.loadSettings();
-
-		// This creates an icon in the left ribbon.
-		this.addRibbonIcon('dice', 'Sample', (_evt: MouseEvent) => {
-			// Called when the user clicks the icon.
-			new Notice('This is a notice!');
-		});
-
-		// This adds a status bar item to the bottom of the app. Does not work on mobile apps.
-		const statusBarItemEl = this.addStatusBarItem();
-		statusBarItemEl.setText('Status bar text');
-
-		// This adds a simple command that can be triggered anywhere
-		this.addCommand({
-			id: 'open-modal-simple',
-			name: 'Open modal (simple)',
-			callback: () => {
-				new SampleModal(this.app).open();
-			},
-		});
-		// This adds an editor command that can perform some operation on the current editor instance
-		this.addCommand({
-			id: 'replace-selected',
-			name: 'Replace selected content',
-			editorCallback: (
-				editor: Editor,
-				_ctx: MarkdownView | MarkdownFileInfo,
-			) => {
-				editor.replaceSelection('Sample editor command');
-			},
-		});
-		// This adds a complex command that can check whether the current state of the app allows execution of the command
-		this.addCommand({
-			id: 'open-modal-complex',
-			name: 'Open modal (complex)',
-			checkCallback: (checking: boolean) => {
-				// Conditions to check
-				const markdownView =
-					this.app.workspace.getActiveViewOfType(MarkdownView);
-				if (markdownView) {
-					// If checking is true, we're simply "checking" if the command can be run.
-					// If checking is false, then we want to actually perform the operation.
-					if (!checking) {
-						new SampleModal(this.app).open();
-					}
-
-					// This command will only show up in Command Palette when the check function returns true
-					return true;
-				}
-				return false;
-			},
-		});
-
-		// This adds a settings tab so the user can configure various aspects of the plugin
-		this.addSettingTab(new SampleSettingTab(this.app, this));
-
-		// If the plugin hooks up any global DOM events (on parts of the app that doesn't belong to this plugin)
-		// Using this function will automatically remove the event listener when this plugin is disabled.
-		this.registerDomEvent(activeDocument, 'click', (_evt: MouseEvent) => {
-			new Notice('Click');
-		});
-
-		// When registering intervals, this function will automatically clear the interval when the plugin is disabled.
-		this.registerInterval(
-			window.setInterval(() => console.log('setInterval'), 5 * 60 * 1000),
-		);
+class ForumFeedView extends BasesView {
+	readonly type = VIEW_TYPE;
+	private containerEl: HTMLElement;
+	constructor(controller:QueryController, parentEl:HTMLElement) {
+		super(controller);
+		this.containerEl = parentEl.createDiv({cls: 'forum-feed-container'});
 	}
 
-	/**
-	 * Called when the plugin is disabled. Anything registered with the
-	 * `register*` helpers is cleaned up automatically.
-	 */
-	onunload() {}
+	public onDataUpdated(): void {
+		this.containerEl.empty();
 
-	/**
-	 * Loads the saved settings, filling in a default for every value that
-	 * has not been saved yet.
-	 */
-	async loadSettings() {
-		this.settings = Object.assign(
-			{},
-			DEFAULT_SETTINGS,
-			(await this.loadData()) as Partial<MyPluginSettings>,
-		);
+		for (const group of this.data.groupedData) {
+			for (const entry of group.entries) {
+				this.renderCard(entry);
+			}
+		}
+	}
+	private async renderCard(entry:BasesEntry): Promise<void> {
+		const cardEl = this.containerEl.createDiv({cls: 'forum-feed-card'});
+		const headerEl = cardEl.createDiv({cls: 'forum-feed-card-header'});
+
+		//title
+		const titleEl = headerEl.createEl('h3', {
+			text: entry.file.basename,
+			cls: 'forum-feed-card-title'
+		});
+
+		//helper function to open the note when the title is clicked
+		const openNote = (evt:MouseEvent) => {
+			const newTab = Keymap.isModEvent(evt);
+			this.app.workspace.openLinkText(entry.file.path, '', newTab);
+		};
+		titleEl.addEventListener('click', openNote);
+		titleEl.addEventListener('auxclick', (evt:MouseEvent) => {
+			// open in new tab on middle click
+			if (evt.button === 1) {
+				evt.preventDefault();
+				openNote(evt);
+			}
+		});
+
+		//body text calculation
+		const rawContent = await this.app.vault.cachedRead(entry.file);
+		const {contentStart} = getFrontMatterInfo(rawContent);
+		const bodyText = rawContent.slice(contentStart).trim();
+		const lines = bodyText.split('\n');
+		const isLong = lines.length > 3;
+		const previewText = isLong ? lines.slice(0, 3).join('\n') + '...' : bodyText;
+
+		//add button if long enough
+		if (isLong) {
+			let isExpanded = false;
+			const toggleButton = headerEl.createEl('button', {
+				cls: 'forum-feed-toggle-button',
+				attr: {'aria-label': 'Expand note'}
+			});
+			setIcon(toggleButton, 'chevron-down');
+
+			//connect click event
+			toggleButton.addEventListener('click', () => {
+				isExpanded = !isExpanded;
+				contentEl.setText(isExpanded ? bodyText : previewText);
+				toggleButton.setAttr('aria-label', isExpanded ? 'Collapse note' : 'Expand note');
+				setIcon(toggleButton, isExpanded ? 'chevron-up' : 'chevron-down');
+			});
+		}
+
+		//properties
+		this.renderProperties(cardEl, entry);
+		
+
+		
+		//create the text paragraph
+		const contentEl = cardEl.createEl('p', {
+			text: previewText || '(Empty note)',
+			cls: 'forum-feed-body'
+		});
+
+		
 	}
 
-	/** Saves the current settings to the plugin's `data.json`. */
-	async saveSettings() {
-		await this.saveData(this.settings);
+	private renderProperties(cardEl:HTMLElement, entry:BasesEntry): void {
+		//get ordered list of property IDs the user enabled in the base toolbar
+		const propertyIds = this.config.getOrder();
+
+		if (propertyIds.length === 0) return;
+
+		//horizontal container for property badges
+		const propsRowEl = cardEl.createDiv({cls: 'forum-feed-props'});
+
+		for (const propId of propertyIds) {
+			//skip basename property, since we already display it as the title
+			if (propId === 'file.basename') continue;
+			if (propId === 'file.name') continue;
+			//fetch value for this note
+			const val = entry.getValue(propId);
+			//skip empty/missing props on this note
+			if (!val || !val.isTruthy()) continue;
+			//get a clean, human-readable label for this property
+			const label = this.config.getDisplayName(propId);
+			//draw a small pill element
+			propsRowEl.createEl('span', {
+				text: `${label}: ${val.toString()}`,
+				cls: 'forum-feed-prop-badge'
+			})
+		}
 	}
 }
 
-/** A modal that shows a short message, opened by the sample commands. */
-class SampleModal extends Modal {
-	onOpen() {
-		const { contentEl } = this;
-		contentEl.setText('Woah!');
+export default class ForumFeedPlugin extends Plugin {
+	async onload() {
+		this.registerBasesView(VIEW_TYPE, {
+			name: 'Forum Feed',
+			icon: 'message-square',
+			factory: (controller, containerEl) => {
+				return new ForumFeedView(controller, containerEl);
+
+			}
+
+		});
+
 	}
 
-	onClose() {
-		const { contentEl } = this;
-		contentEl.empty();
-	}
 }
