@@ -60,6 +60,20 @@
     white-space: pre-wrap;
     margin-bottom: 8px;
 }
+.forum-feed-body.is-clamped {
+    max-height: 350px;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, black 75%, transparent 100%);
+    mask-image: linear-gradient(to bottom, black 75%, transparent 100%);
+}
+.forum-feed-full-button {
+    margin-top: 6px;
+    font-size: 0.8em;
+    cursor: pointer;
+}
+.is-hidden {
+    display: none !important;
+}
 
 .forum-feed-props {
     display: flex;

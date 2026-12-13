@@ -54,23 +54,7 @@ class ForumFeedView extends BasesView {
 		const isLong = lines.length > 3;
 		const previewText = isLong ? lines.slice(0, 3).join('\n') + '...' : bodyText;
 
-		//add button if long enough
-		if (isLong) {
-			let isExpanded = false;
-			const toggleButton = headerEl.createEl('button', {
-				cls: 'forum-feed-toggle-button',
-				attr: {'aria-label': 'Expand note'}
-			});
-			setIcon(toggleButton, 'chevron-down');
-
-			//connect click event
-			toggleButton.addEventListener('click', () => {
-				isExpanded = !isExpanded;
-				contentEl.setText(isExpanded ? bodyText : previewText);
-				toggleButton.setAttr('aria-label', isExpanded ? 'Collapse note' : 'Expand note');
-				setIcon(toggleButton, isExpanded ? 'chevron-up' : 'chevron-down');
-			});
-		}
+		
 
 		//properties
 		this.renderProperties(cardEl, entry);
@@ -83,6 +67,75 @@ class ForumFeedView extends BasesView {
 			cls: 'forum-feed-body'
 		});
 
+		//add button if long enough
+		if (isLong) {
+			let isExpanded = false;
+			let isFullyExpanded = false;
+
+			const toggleButton = headerEl.createEl('button', {
+				cls: 'forum-feed-toggle-button',
+				attr: {'aria-label': 'Expand note'}
+			});
+			setIcon(toggleButton, 'chevron-down');
+
+			//bottom button for very tall notes (hidden unless needed)#
+			const fullToggleButton = cardEl.createEl('button', {
+				text: 'Show full note',
+				cls: 'forum-feed-full-button is-hidden',
+			});
+
+			//helper to apply/remove the 350px height clamp
+			const updateHeightClamp = () => {
+				if (isFullyExpanded) {
+					contentEl.removeClass('is-clamped');
+					fullToggleButton.setText('Show less');
+				} else {
+					contentEl.addClass('is-clamped');
+					fullToggleButton.setText('Show full note');
+					scrollToCardTop(); //this doesn't seem to work here
+				}
+			};
+			fullToggleButton.addEventListener('click', () => {
+				isFullyExpanded = !isFullyExpanded;
+				updateHeightClamp();
+			});
+			//connect click event
+			toggleButton.addEventListener('click', async () => {
+				isExpanded = !isExpanded;
+				contentEl.setText(isExpanded ? bodyText : previewText);
+				toggleButton.setAttr('aria-label', isExpanded ? 'Collapse note' : 'Expand note');
+				setIcon(toggleButton, isExpanded ? 'chevron-up' : 'chevron-down');
+
+				if (isExpanded) {
+					//wipe the preview text and render the full markdown content
+					contentEl.empty();
+					contentEl.addClass('is-rendered-markdown');
+					await MarkdownRenderer.render(
+						this.app,
+						bodyText,
+						contentEl,
+						entry.file.path,
+						this
+					)
+					//check if the rendered content is taller than 350px
+					if (contentEl.scrollHeight > 350) {
+						isFullyExpanded = false;
+						updateHeightClamp();
+						fullToggleButton.removeClass('is-hidden');
+					} else {
+						fullToggleButton.addClass('is-hidden');
+						fullToggleButton.addClass('is-hidden');	
+					}
+				} else {
+					//restore the preview text and remove the rendered markdown
+					contentEl.removeClass('is-rendered-markdown', 'is-clamped');
+					contentEl.setText(previewText);
+					fullToggleButton.addClass('is-hidden');
+					scrollToCardTop();
+				}
+			});
+
+		}
 		
 	}
 
