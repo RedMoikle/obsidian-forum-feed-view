@@ -1,8 +1,8 @@
 {
 	"id": "forum-feed",
 	"name": "Forum Feed",
-	"version": "1.0.0",
-	"minAppVersion": "1.0.0",
+	"version": "0.1.0",
+	"minAppVersion": "0.1.0",
 	"description": "my first obsidian plugin, a bases view that includes interactible buttons to trigger customisable functions ",
 	"author": "Michael Stickler",
 	"authorUrl": "",

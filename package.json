@@ -1,7 +1,7 @@
 {
-	"name": "obsidian-sample-plugin",
-	"version": "1.0.0",
-	"description": "This is a sample plugin for Obsidian (https://obsidian.md)",
+	"name": "forum-feed",
+	"version": "0.1.0",
+	"description": "A simple forum feed plugin for Obsidian, featuring customisable buttons",
 	"main": "main.js",
 	"type": "module",
 	"scripts": {
