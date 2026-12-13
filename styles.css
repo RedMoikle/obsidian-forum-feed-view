@@ -90,3 +90,24 @@
     border: 1px solid var(--background-modifier-border);
     color: var(--text-muted);
 }
+.forum-feed-btn-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: top 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--background-modifier-border);
+}
+
+.forum-feed-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.85em;
+    cursor: pointer;
+}
+
+.forum-feed-action-icon {
+    display: inline-flex;
+    align-items: center;
+}

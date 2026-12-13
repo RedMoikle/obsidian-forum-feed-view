@@ -1,7 +1,9 @@
 import {
 	Plugin, BasesView, QueryController, setIcon, BasesEntry, 
-	getFrontMatterInfo, Keymap, MarkdownRenderer
+	getFrontMatterInfo, Keymap, MarkdownRenderer,
+	Notice
 } from 'obsidian';
+import { FeedButtonConfig, FeedActionConfig} from './types';
 
 const VIEW_TYPE = 'forum-feed';
 
@@ -145,6 +147,8 @@ class ForumFeedView extends BasesView {
 			});
 
 		}
+
+		this.renderButtons(cardEl, entry);
 		
 	}
 
@@ -174,8 +178,79 @@ class ForumFeedView extends BasesView {
 			})
 		}
 	}
-}
+	private getActions():FeedActionConfig[] {
+		const saved = this.config.get('actions');
+		if (Array.isArray(saved)) {
+			return saved as FeedActionConfig[];
+		}
 
+		//default test action
+		return [
+			{
+				id: 'copy-link',
+				name: 'Copy Link',
+				icon: 'link',
+				engine: 'js-inline',
+				target: 'await navigator.clipboard.writeText(`[[${ctx.file.basename}]]`); new Notice("Copied link to clipboard", 2000);',
+			}
+		];
+	}
+	private getButtons():FeedButtonConfig[] {
+		const saved = this.config.get('buttons');
+		if (Array.isArray(saved)) {
+			return saved as FeedButtonConfig[];
+		}
+		// default starter button to test with
+		return [
+			{
+				id:'btn-1',
+				actionId: 'copy-link',
+				label:""
+			}
+		];
+	}
+	private renderButtons(cardEl:HTMLElement, entry:BasesEntry): void {
+		const actions = this.getActions();
+		const buttons = this.getButtons();
+		if (buttons.length === 0) return;
+
+		// create horizontal footer row at the bottom of the card
+		const btnBarEl = cardEl.createDiv('forum-feed-btn-bar')
+
+		for (const btnConfig of buttons) {
+			//look up the action
+			const action = actions.find(a => a.id === btnConfig.actionId);
+			if (!action) continue;
+
+			//use the button's label and icon if set, otherwise use the action's 
+			const displayLabel = btnConfig.label ?? action.name;
+			const displayIcon = btnConfig.icon ?? action.icon;
+
+			const btnEl = btnBarEl.createEl('button', {
+				cls: 'forum-feed-action-btn'
+			});
+
+			//if the button config specifies a lucide icon, draw it inside the button
+			if (displayIcon) {
+				const iconSpan = btnEl.createSpan('forum-feed-action-icon')
+				setIcon(iconSpan, displayIcon);
+			}
+
+			// add the button's text label
+			if (displayLabel) {
+				btnEl.createSpan({text:displayLabel});
+			}
+
+			//wire up the click event, passing both the button config and this card's file
+			btnEl.addEventListener('click', async () => {
+				await this.runAction(action, entry)
+			});
+		}
+	}
+	private async runAction(action:FeedActionConfig, entry:BasesEntry): Promise<void> {
+		new Notice (`Running action "${action.name}" on: ${entry.file.basename}`);
+	}
+}
 export default class ForumFeedPlugin extends Plugin {
 	async onload() {
 		this.registerBasesView(VIEW_TYPE, {
