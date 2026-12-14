@@ -20,7 +20,7 @@ class ForumFeedView extends BasesView {
 
 		for (const group of this.data.groupedData) {
 			for (const entry of group.entries) {
-				this.renderCard(entry);
+				void this.renderCard(entry);
 			}
 		}
 	}
@@ -46,7 +46,7 @@ class ForumFeedView extends BasesView {
 		//helper function to open the note when the title is clicked
 		const openNote = (evt:MouseEvent) => {
 			const newTab = Keymap.isModEvent(evt);
-			this.app.workspace.openLinkText(entry.file.path, '', newTab);
+			void this.app.workspace.openLinkText(entry.file.path, '', newTab);
 		};
 		titleEl.addEventListener('click', openNote);
 		titleEl.addEventListener('auxclick', (evt:MouseEvent) => {
@@ -111,39 +111,41 @@ class ForumFeedView extends BasesView {
 				updateHeightClamp();
 			});
 			//connect click event
-			toggleButton.addEventListener('click', async () => {
-				isExpanded = !isExpanded;
-				contentEl.setText(isExpanded ? bodyText : previewText);
-				toggleButton.setAttr('aria-label', isExpanded ? 'Collapse note' : 'Expand note');
-				setIcon(toggleButton, isExpanded ? 'chevron-up' : 'chevron-down');
-
-				if (isExpanded) {
-					//wipe the preview text and render the full markdown content
-					contentEl.empty();
-					contentEl.addClass('is-rendered-markdown');
-					await MarkdownRenderer.render(
-						this.app,
-						bodyText,
-						contentEl,
-						entry.file.path,
-						this
-					)
-					//check if the rendered content is taller than 350px
-					if (contentEl.scrollHeight > 350) {
-						isFullyExpanded = false;
-						updateHeightClamp();
-						fullToggleButton.removeClass('is-hidden');
-					} else {
-						fullToggleButton.addClass('is-hidden');
-						fullToggleButton.addClass('is-hidden');	
-					}
-				} else {
-					//restore the preview text and remove the rendered markdown
-					contentEl.removeClass('is-rendered-markdown', 'is-clamped');
-					contentEl.setText(previewText);
-					fullToggleButton.addClass('is-hidden');
-					scrollToCardTop();
-				}
+			toggleButton.addEventListener('click', () => {
+        void (async () => {
+          isExpanded = !isExpanded;
+          contentEl.setText(isExpanded ? bodyText : previewText);
+          toggleButton.setAttr('aria-label', isExpanded ? 'Collapse note' : 'Expand note');
+          setIcon(toggleButton, isExpanded ? 'chevron-up' : 'chevron-down');
+    
+          if (isExpanded) {
+            //wipe the preview text and render the full markdown content
+            contentEl.empty();
+            contentEl.addClass('is-rendered-markdown');
+            await MarkdownRenderer.render(
+              this.app,
+              bodyText,
+              contentEl,
+              entry.file.path,
+              this
+            )
+            //check if the rendered content is taller than 350px
+            if (contentEl.scrollHeight > 350) {
+              isFullyExpanded = false;
+              updateHeightClamp();
+              fullToggleButton.removeClass('is-hidden');
+            } else {
+              fullToggleButton.addClass('is-hidden');
+              fullToggleButton.addClass('is-hidden');	
+            }
+          } else {
+            //restore the preview text and remove the rendered markdown
+            contentEl.removeClass('is-rendered-markdown', 'is-clamped');
+            contentEl.setText(previewText);
+            fullToggleButton.addClass('is-hidden');
+            scrollToCardTop();
+          }
+        })();
 			});
 
 		}
@@ -172,7 +174,7 @@ class ForumFeedView extends BasesView {
 			//get a clean, human-readable label for this property
 			const label = this.config.getDisplayName(propId);
 			//draw a small pill element
-			propsRowEl.createEl('span', {
+			propsRowEl.createSpan( {
 				text: `${label}: ${val.toString()}`,
 				cls: 'forum-feed-prop-badge'
 			})
@@ -242,8 +244,11 @@ class ForumFeedView extends BasesView {
 			}
 
 			//wire up the click event, passing both the button config and this card's file
-			btnEl.addEventListener('click', async () => {
-				await this.runAction(action, entry)
+			btnEl.addEventListener('click', () => {
+        void (async() => {
+          await this.runAction(action, entry);
+        })();
+				
 			});
 		}
 	}
