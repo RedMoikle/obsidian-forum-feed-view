@@ -12,7 +12,7 @@ export class ActionContext {
   }
   getProp(key:string) {
     const cache = this.app.metadataCache.getFileCache(this.file);
-    return cache?.frontmatter?.[key];
+    return cache?.frontmatter?.[key] as unknown;
   }
   async setProp(key:string, value:unknown): Promise<void> {
     await this.app.fileManager.processFrontMatter(this.file, (frontmatter:Record<string, unknown>) => {
