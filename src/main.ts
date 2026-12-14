@@ -126,14 +126,28 @@ class ForumFeedView extends BasesView {
 				cls: 'forum-feed-full-button is-hidden',
 			});
 
-			//helper function to scroll to the top of the card when the expanded card is contracted
+			//Scroll the card back into view when its top is clipped by the view's scrollport.
 			const scrollToCardTop = () => {
-				//only scroll if the top of the card has been scrolled out of view
-				const cardTop = cardEl.getBoundingClientRect().top;
-				if (cardTop < 0) {
-					cardEl.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+				let scrollParent: HTMLElement | null = cardEl.parentElement;
+				while (scrollParent) {
+					const overflowY = window.getComputedStyle(scrollParent).overflowY;
+					if (
+						(overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay') &&
+						scrollParent.scrollHeight > scrollParent.clientHeight
+					) {
+						break;
+					}
+					scrollParent = scrollParent.parentElement;
 				}
-			}
+
+				const cardTop = cardEl.getBoundingClientRect().top;
+				const scrollportTop = scrollParent
+					? scrollParent.getBoundingClientRect().top + scrollParent.clientTop
+					: 0;
+				if (cardTop < scrollportTop) {
+					cardEl.scrollIntoView({behavior: 'smooth', block: 'start'});
+				}
+			};
 
 			const updateMediumClamp = () => {
 				if (isFullyExpanded) {
@@ -142,7 +156,6 @@ class ForumFeedView extends BasesView {
 				} else {
 					contentEl.addClass('is-medium-clamped');
 					fullToggleButton.setText('Show full note');
-					scrollToCardTop(); //this doesn't seem to work here
 				}
 			};
 
@@ -150,7 +163,9 @@ class ForumFeedView extends BasesView {
 				isFullyExpanded = !isFullyExpanded;
 				updateMediumClamp();
 				if (!isFullyExpanded) {
-					scrollToCardTop();
+					window.requestAnimationFrame(() => {
+						if (!isFullyExpanded) scrollToCardTop();
+					});
 				}
 			});
 
