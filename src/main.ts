@@ -4,15 +4,18 @@ import {
 	Notice
 } from 'obsidian';
 import { FeedButtonConfig, FeedActionConfig} from './types';
+import { ActionRunner } from './ActionRunner';
 
 const VIEW_TYPE = 'forum-feed';
 
 class ForumFeedView extends BasesView {
 	readonly type = VIEW_TYPE;
 	private containerEl: HTMLElement;
+	private runner: ActionRunner
 	constructor(controller:QueryController, parentEl:HTMLElement) {
 		super(controller);
 		this.containerEl = parentEl.createDiv({cls: 'forum-feed-container'});
+		this.runner = new ActionRunner(this.app)
 	}
 
 	public onDataUpdated(): void {
@@ -253,7 +256,8 @@ class ForumFeedView extends BasesView {
 		}
 	}
 	private async runAction(action:FeedActionConfig, entry:BasesEntry): Promise<void> {
-		new Notice (`Running action "${action.name}" on: ${entry.file.basename}`);
+		//new Notice(`Running ${action.name}`)
+		await this.runner.execute(action, entry.file);
 	}
 }
 export default class ForumFeedPlugin extends Plugin {
