@@ -46,17 +46,15 @@ class ForumFeedView extends BasesView {
 			}
 		}
 
-		//helper function to open the note when the title is clicked
-		const openNote = (evt:MouseEvent) => {
-			const newTab = Keymap.isModEvent(evt);
-			void this.app.workspace.openLinkText(entry.file.path, '', newTab);
-		};
-		titleEl.addEventListener('click', openNote);
-		titleEl.addEventListener('auxclick', (evt:MouseEvent) => {
-			// open in new tab on middle click
+		titleEl.addEventListener('click', (evt: MouseEvent) => {
+			this.app.workspace.openLinkText(entry.file.path, '', Keymap.isModEvent(evt));
+		});
+		// Middle-click (catch on mousedown before Electron's autoscroll intercepts it)
+		titleEl.addEventListener('mousedown', (evt: MouseEvent) => {
 			if (evt.button === 1) {
 				evt.preventDefault();
-				openNote(evt);
+				evt.stopPropagation();
+				this.app.workspace.openLinkText(entry.file.path, '', true);
 			}
 		});
 
