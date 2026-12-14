@@ -2,15 +2,21 @@ import { App, Notice, TFile } from "obsidian";
 import { ActionContext } from "./ActionContext";
 import { FeedActionConfig } from "./types";
 
-// 1. Define our custom type alias for the AsyncFunction constructor
+// Define our custom type alias for the AsyncFunction constructor
 type AsyncScriptConstructor = new (...args: string[]) => (ctx: ActionContext) => Promise<void>;
 
-// 2. Grab JavaScript's built-in AsyncFunction class and apply our type alias
+// Grab JavaScript's built-in AsyncFunction class and apply our type alias
 const asyncProto = Object.getPrototypeOf(async function () {}) as {
     constructor: AsyncScriptConstructor;
 };
 const AsyncFunction = asyncProto.constructor;
 
+interface AppWithCommands extends App {
+    commands?: {
+        findCommand(id:string):unknown;
+        executeCommandById(id:string): void;
+    };
+}
 export class ActionRunner {
     constructor(private app: App) {}
 
@@ -24,6 +30,9 @@ export class ActionRunner {
                     break;
                 case 'js-file':
                     await this.runJsFile(action.target, ctx);
+                    break;
+                case 'command':
+                    await this.runObsidianCommand(action.target, file);
                     break;
                 default:
                     new Notice(`Engine "${action.engine}" is not implemented yet`);
@@ -46,5 +55,33 @@ export class ActionRunner {
         }
         const code = await this.app.vault.read(scriptFile);
         await this.runJsCode(code, ctx);
+    }
+    private async runWithActiveFile(
+        file:TFile,
+        task: () => Promise<void> | void
+    ): Promise<void> {
+        const previousLeaf = this.app.workspace.getMostRecentLeaf();
+        const tempLeaf = this.app.workspace.getLeaf('tab');
+        try {
+            await tempLeaf.openFile(file, {active:true});
+            // wait 100ms so obsidian registers the newly focused note
+            await new Promise((resolve) => window.setTimeout(resolve, 100));
+            await task();
+        } finally {
+            //always close the temp tab and restore previous view
+            tempLeaf.detach();
+            if (previousLeaf) {
+                this.app.workspace.setActiveLeaf(previousLeaf, {focus:true});
+            }
+        }
+    }
+    private async runObsidianCommand(commandId:string, file:TFile): Promise<void> {
+        const commands = (this.app as AppWithCommands).commands;
+        if (!commands?.findCommand(commandId)) {
+            throw new Error(`Obsidian command not found: "${commandId}"`);
+        }
+        await this.runWithActiveFile(file, () => {
+            commands.executeCommandById(commandId);
+        });
     }
 }
