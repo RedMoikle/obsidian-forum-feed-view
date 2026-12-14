@@ -1,7 +1,6 @@
 import {
 	Plugin, BasesView, QueryController, setIcon, BasesEntry, 
 	getFrontMatterInfo, Keymap, MarkdownRenderer,
-	Notice
 } from 'obsidian';
 import { FeedButtonConfig, FeedActionConfig} from './types';
 import { ActionRunner } from './ActionRunner';
@@ -40,14 +39,14 @@ class ForumFeedView extends BasesView {
 		});
 
 		titleEl.addEventListener('click', (evt: MouseEvent) => {
-			this.app.workspace.openLinkText(entry.file.path, '', Keymap.isModEvent(evt));
+			void this.app.workspace.openLinkText(entry.file.path, '', Keymap.isModEvent(evt));
 		});
 		// Middle-click (catch on mousedown before Electron's autoscroll intercepts it)
 		titleEl.addEventListener('mousedown', (evt: MouseEvent) => {
 			if (evt.button === 1) {
 				evt.preventDefault();
 				evt.stopPropagation();
-				this.app.workspace.openLinkText(entry.file.path, '', true);
+				void this.app.workspace.openLinkText(entry.file.path, '', true);
 			}
 		});
 
@@ -73,7 +72,7 @@ class ForumFeedView extends BasesView {
 				evt.preventDefault();
 				const href = linkEl.getAttribute('data-href');
 				if (href) {
-					this.app.workspace.openLinkText(href, entry.file.path, Keymap.isModEvent(evt));
+					void this.app.workspace.openLinkText(href, entry.file.path, Keymap.isModEvent(evt));
 				}
 			}
 		});
@@ -87,7 +86,7 @@ class ForumFeedView extends BasesView {
 					evt.stopPropagation();
 					const href = linkEl.getAttribute('data-href');
 					if (href) {
-						this.app.workspace.openLinkText(href, entry.file.path, true);
+						void this.app.workspace.openLinkText(href, entry.file.path, true);
 					}
 				}
 			}

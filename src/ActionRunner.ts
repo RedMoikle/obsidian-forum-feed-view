@@ -2,10 +2,14 @@ import { App, Notice, TFile } from "obsidian";
 import { ActionContext } from "./ActionContext";
 import { FeedActionConfig } from "./types";
 
-//grab JavaScript's built in AsyncFunction constructor
-const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor as new (
-    ...args: string[]
-) => (ctx: ActionContext) => Promise<void>;
+// 1. Define our custom type alias for the AsyncFunction constructor
+type AsyncScriptConstructor = new (...args: string[]) => (ctx: ActionContext) => Promise<void>;
+
+// 2. Grab JavaScript's built-in AsyncFunction class and apply our type alias
+const asyncProto = Object.getPrototypeOf(async function () {}) as {
+    constructor: AsyncScriptConstructor;
+};
+const AsyncFunction = asyncProto.constructor;
 
 export class ActionRunner {
     constructor(private app: App) {}

@@ -12,7 +12,7 @@ export interface FeedActionConfig {
     icon?:string; //default lucide icon
     engine:ActionEngine; //which engine runs this action?
     target:string // code snippet, file path, command ID or choice name
-    params?: Record<string, any> //Flexible arguments passed to the action
+    params?: Record<string, unknown> //Flexible arguments passed to the action
 }
 
 // Blueprint for a single custom button configured in the .bases file

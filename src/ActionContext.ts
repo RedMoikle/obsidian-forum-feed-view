@@ -5,7 +5,7 @@ export class ActionContext {
   constructor(
     public app: App,
     public file: TFile,
-    public params: Record<string,any>,
+    public params: Record<string,unknown>,
   ) {}
   notice(message:string) {
     new Notice(message);
@@ -14,25 +14,31 @@ export class ActionContext {
     const cache = this.app.metadataCache.getFileCache(this.file);
     return cache?.frontmatter?.[key];
   }
-  async setProp(key:string, value:any): Promise<void> {
-    await this.app.fileManager.processFrontMatter(this.file, (frontmatter:Record<string, any>) => {
+  async setProp(key:string, value:unknown): Promise<void> {
+    await this.app.fileManager.processFrontMatter(this.file, (frontmatter:Record<string, unknown>) => {
       frontmatter[key] = value;
     });
   }
   async addTag(tag:string): Promise<void> {
     const cleanTag: string = tag.replace(/^#/, '').trim();
     if (!cleanTag) return;
-    await this.app.fileManager.processFrontMatter(this.file, (frontmatter:Record<string, any>) => {
-      if (!frontmatter.tags) {
-        frontmatter.tags = [];
-      } else if (typeof(frontmatter.tags) === 'string') {
-        frontmatter.tags = [frontmatter.tags];
-        
+    await this.app.fileManager.processFrontMatter(this.file, (frontmatter: Record<string, unknown>) => {
+      const existing = frontmatter.tags;
+      let tagsList: string[] = [];
+
+      if (Array.isArray(existing)) {
+        tagsList = existing.map(String);
+      } else if (typeof existing === 'string') {
+        tagsList = [existing];
       }
-      if (!frontmatter.tags.includes(cleanTag)) {
-        frontmatter.tags.push(cleanTag);
+
+      // Operate on 'tagsList' (which is typed as string[]), NOT 'frontmatter.tags'
+      if (!tagsList.includes(cleanTag)) {
+        tagsList.push(cleanTag);
       }
-      
+
+      // Assign the clean array back at the end
+      frontmatter.tags = tagsList;
     });
   } 
   async copyLink(): Promise<void> {
@@ -41,7 +47,7 @@ export class ActionContext {
   }
   async createNote(
     path: string,
-    frontmatter: Record<string, any> = {},
+    frontmatter: Record<string, unknown> = {},
     body: string = ""
   ): Promise<TFile> {
     const fullPath = path.endsWith('.md') ? path: `${path}.md`;
