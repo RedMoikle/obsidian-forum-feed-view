@@ -12,10 +12,12 @@ class ForumFeedView extends BasesView {
 	readonly type = VIEW_TYPE;
 	private containerEl: HTMLElement;
 	private runner: ActionRunner
+	private medium_height: number
 	constructor(controller:QueryController, parentEl:HTMLElement) {
 		super(controller);
 		this.containerEl = parentEl.createDiv({cls: 'forum-feed-container'});
 		this.runner = new ActionRunner(this.app)
+		this.medium_height = 1000;
 	}
 
 	public onDataUpdated(): void {
@@ -37,15 +39,6 @@ class ForumFeedView extends BasesView {
 			cls: 'forum-feed-card-title'
 		});
 
-		//helper function to scroll to the top of the card when the expanded card is contracted
-		const scrollToCardTop = () => {
-			//only scroll if the top of the card has been scrolled out of view
-			const cardTop = cardEl.getBoundingClientRect().top;
-			if (cardTop < 0) {
-				cardEl.scrollIntoView({behavior: 'smooth', block: 'nearest'});
-			}
-		}
-
 		titleEl.addEventListener('click', (evt: MouseEvent) => {
 			this.app.workspace.openLinkText(entry.file.path, '', Keymap.isModEvent(evt));
 		});
@@ -58,37 +51,75 @@ class ForumFeedView extends BasesView {
 			}
 		});
 
+		//properties
+		this.renderProperties(cardEl, entry);
+
 		//body text calculation
 		const rawContent = await this.app.vault.cachedRead(entry.file);
 		const {contentStart} = getFrontMatterInfo(rawContent);
 		const bodyText = rawContent.slice(contentStart).trim();
-		const lines = bodyText.split('\n');
-		const isLong = lines.length > 3;
-		const previewText = isLong ? lines.slice(0, 3).join('\n') + '...' : bodyText;
 
+		const previewExcerpt = bodyText.split('\n').slice(0, 12).join('\n').slice(0,1000); // limit preview to first 12 lines or 1000 chars
+		const hasMoreContent = bodyText.length > previewExcerpt.length;
+		
+		const contentEl = cardEl.createDiv('forum-feed-body is-rendered-markdown');
 		
 
-		//properties
-		this.renderProperties(cardEl, entry);
-		
-
-		
-		//create the text paragraph
-		const contentEl = cardEl.createEl('p', {
-			text: previewText || '(Empty note)',
-			cls: 'forum-feed-body'
+		// make internal [[wikilinks]] inside rendered markdown clickable
+		contentEl.addEventListener('click', (evt:MouseEvent) => {
+			const target = evt.target as HTMLElement;
+			const linkEl = target.closest('a.internal-link');
+			if (linkEl) {
+				evt.preventDefault();
+				const href = linkEl.getAttribute('data-href');
+				if (href) {
+					this.app.workspace.openLinkText(href, entry.file.path, Keymap.isModEvent(evt));
+				}
+			}
+		});
+		// Handle middle-click on internal [[wikilinks]] inside rendered Markdown
+		contentEl.addEventListener('mousedown', (evt: MouseEvent) => {
+			if (evt.button === 1) {
+				const target = evt.target as HTMLElement;
+				const linkEl = target.closest('a.internal-link');
+				if (linkEl) {
+					evt.preventDefault();
+					evt.stopPropagation();
+					const href = linkEl.getAttribute('data-href');
+					if (href) {
+						this.app.workspace.openLinkText(href, entry.file.path, true);
+					}
+				}
+			}
 		});
 
-		//add button if long enough
-		if (isLong) {
+		//Helper to either render the compact except or full body
+		const renderContent = async (markdown: string) => {
+			contentEl.empty();
+			if (!markdown) {
+				contentEl.createEl('em', {text:'Empty note', cls: 'forum-feed-empty'});
+				return;
+			}
+			await MarkdownRenderer.render(this.app, markdown, contentEl, entry.file.path, this);
+		};
+
+		//render the compact excerpt first and apply the 110px compact clamp
+		await renderContent(previewExcerpt);
+		contentEl.addClass('is-compact-clamped');
+
+		//check the actual rendered pixel height OR whether text was sliced.
+		const isOverflowingCompact = hasMoreContent || contentEl.scrollHeight > 110;
+
+		// expand/collapse controls only added if needed
+
+		if (isOverflowingCompact) {
 			let isExpanded = false;
 			let isFullyExpanded = false;
-
 			const toggleButton = headerEl.createEl('button', {
 				cls: 'forum-feed-toggle-button',
 				attr: {'aria-label': 'Expand note'}
 			});
-			setIcon(toggleButton, 'chevron-down');
+			setIcon(toggleButton, 'chevron-right');
 
 			//bottom button for very tall notes (hidden unless needed)#
 			const fullToggleButton = cardEl.createEl('button', {
@@ -96,61 +127,65 @@ class ForumFeedView extends BasesView {
 				cls: 'forum-feed-full-button is-hidden',
 			});
 
-			//helper to apply/remove the 350px height clamp
-			const updateHeightClamp = () => {
+			//helper function to scroll to the top of the card when the expanded card is contracted
+			const scrollToCardTop = () => {
+				//only scroll if the top of the card has been scrolled out of view
+				const cardTop = cardEl.getBoundingClientRect().top;
+				if (cardTop < 0) {
+					cardEl.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+				}
+			}
+
+			const updateMediumClamp = () => {
 				if (isFullyExpanded) {
-					contentEl.removeClass('is-clamped');
+					contentEl.removeClass('is-medium-clamped');
 					fullToggleButton.setText('Show less');
 				} else {
-					contentEl.addClass('is-clamped');
+					contentEl.addClass('is-medium-clamped');
 					fullToggleButton.setText('Show full note');
 					scrollToCardTop(); //this doesn't seem to work here
 				}
 			};
+
 			fullToggleButton.addEventListener('click', () => {
 				isFullyExpanded = !isFullyExpanded;
-				updateHeightClamp();
+				updateMediumClamp();
+				if (!isFullyExpanded) {
+					scrollToCardTop();
+				}
 			});
+
 			//connect click event
 			toggleButton.addEventListener('click', () => {
-        void (async () => {
-          isExpanded = !isExpanded;
-          contentEl.setText(isExpanded ? bodyText : previewText);
-          toggleButton.setAttr('aria-label', isExpanded ? 'Collapse note' : 'Expand note');
-          setIcon(toggleButton, isExpanded ? 'chevron-up' : 'chevron-down');
-    
-          if (isExpanded) {
-            //wipe the preview text and render the full markdown content
-            contentEl.empty();
-            contentEl.addClass('is-rendered-markdown');
-            await MarkdownRenderer.render(
-              this.app,
-              bodyText,
-              contentEl,
-              entry.file.path,
-              this
-            )
-            //check if the rendered content is taller than 350px
-            if (contentEl.scrollHeight > 350) {
-              isFullyExpanded = false;
-              updateHeightClamp();
-              fullToggleButton.removeClass('is-hidden');
-            } else {
-              fullToggleButton.addClass('is-hidden');
-              fullToggleButton.addClass('is-hidden');	
-            }
-          } else {
-            //restore the preview text and remove the rendered markdown
-            contentEl.removeClass('is-rendered-markdown', 'is-clamped');
-            contentEl.setText(previewText);
-            fullToggleButton.addClass('is-hidden');
-            scrollToCardTop();
-          }
-        })();
+				void (async () => {
+				isExpanded = !isExpanded;
+				setIcon(toggleButton, isExpanded ? 'chevron-down' : 'chevron-right');
+				toggleButton.setAttr('aria-label', isExpanded ? 'Collapse note' : 'Expand note');
+
+				if (isExpanded) {
+					contentEl.removeClass('is-compact-clamped');
+					await renderContent(bodyText);
+					if (contentEl.scrollHeight > this.medium_height) {
+						isFullyExpanded = false;
+						updateMediumClamp();
+						fullToggleButton.removeClass('is-hidden');
+					} else {
+						contentEl.removeClass('is-medium-clamped');
+						fullToggleButton.addClass('is-hidden');
+					}					
+				} else {
+					await renderContent(previewExcerpt);
+					contentEl.removeClass('is-medium-clamped');
+					contentEl.addClass('is-compact-clamped');
+					fullToggleButton.addClass('is-hidden');
+					scrollToCardTop();
+				}
+				})();
 			});
-
+		} else {
+			//short note fits completely inside 110px, no fade needed
+			contentEl.removeClass('is-compact-clamped');
 		}
-
 		this.renderButtons(cardEl, entry);
 		
 	}

@@ -66,6 +66,39 @@
     -webkit-mask-image: linear-gradient(to bottom, black 75%, transparent 100%);
     mask-image: linear-gradient(to bottom, black 75%, transparent 100%);
 }
+.forum-feed-body.is-rendered-markdown {
+    white-space: normal;
+    margin-bottom: 8px;
+}
+
+/* Remove extra top/bottom margins on the first/last Markdown block so cards stay compact */
+.forum-feed-body.is-rendered-markdown > :first-child {
+    margin-top: 0;
+}
+.forum-feed-body.is-rendered-markdown > :last-child {
+    margin-bottom: 0;
+}
+
+/* Stage 1: Compact preview clamp (110px with subtle bottom fade) */
+.forum-feed-body.is-compact-clamped {
+    max-height: 110px;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, black 65%, transparent 100%);
+    mask-image: linear-gradient(to bottom, black 65%, transparent 100%);
+}
+
+/* Stage 2: Medium expanded clamp (350px with subtle bottom fade) */
+.forum-feed-body.is-medium-clamped {
+    max-height: 350px;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, black 75%, transparent 100%);
+    mask-image: linear-gradient(to bottom, black 75%, transparent 100%);
+}
+
+.forum-feed-empty {
+    color: var(--text-faint);
+    font-size: 0.9em;
+}
 .forum-feed-full-button {
     margin-top: 6px;
     font-size: 0.8em;
