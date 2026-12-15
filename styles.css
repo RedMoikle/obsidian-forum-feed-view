@@ -144,3 +144,31 @@
     display: inline-flex;
     align-items: center;
 }
+
+/* Configuration Modal */
+.forum-feed-config-modal {
+    width: 100%;
+    max-width: 760px;
+}
+
+.forum-feed-config-item {
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+    background-color: var(--background-secondary);
+}
+
+/* Remove extra divider borders inside nested Setting rows */
+.forum-feed-config-item .setting-item {
+    border-top: none;
+    padding: 6px 0;
+}
+
+/* Give the Target code/path box comfortable breathing room */
+.forum-feed-config-item textarea {
+    min-height: 72px;
+    min-width: 240px;
+    font-family: var(--font-monospace);
+    font-size: 0.85em;
+}

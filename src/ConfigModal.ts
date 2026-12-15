@@ -45,18 +45,12 @@ export class FeedConfigModal extends Modal {
         return `${baseId}-${Date.now()}`;
     }
 
-    private renderModal(): void {
-        const {contentEl} = this;
-        contentEl.empty();
-        contentEl.addClass('forum-feed-config-modal');
-
-        contentEl.createEl('h2', {text:"Configure forum feed actions & buttons"});
-
-        // section 1: reusable actions
-        contentEl.createEl('h3', {text:"Reusable actions"});
+    private renderActionsSection(containerEl:HTMLElement): void {
+        containerEl.createEl('h3', {text: "Reusable actions"});
 
         this.actions.forEach((action, index) => {
-            const box = contentEl.createDiv('forum-feed-config-item');
+            const box = containerEl.createDiv('forum-feed-config-item');
+            //row 1: Name, icon, engine, delete
             new Setting(box)
                 .setName(`Action #${index + 1}`)
                 .addText((text) =>
@@ -96,6 +90,7 @@ export class FeedConfigModal extends Modal {
                             this.renderModal();
                         })
                 );
+            // row 2: Target & default params JSON
             new Setting(box)
                 .setName('Target & default params (JSON)')
                 .addTextArea((area) =>
@@ -121,6 +116,33 @@ export class FeedConfigModal extends Modal {
                         })
                 );
         });
+
+        // "+ Add action" button
+        new Setting(containerEl).addButton((btn) =>
+            btn.setButtonText("+ Add action").onClick(() => {
+                this.actions.push({
+                    id:`draft-act-${this.actions.length+1}`,
+                    name: 'New action',
+                    icon: 'zap',
+                    engine: 'js-inline',
+                    target: 'ctx.notice(`Clicked ${ctx.file.basename}`);'
+                });
+                this.renderModal();
+            })
+        )
+    }
+
+    private renderModal(): void {
+        const {contentEl} = this;
+        contentEl.empty();
+        contentEl.addClass('forum-feed-config-modal');
+
+        contentEl.createEl('h2', {text:"Configure forum feed actions & buttons"});
+        this.renderActionsSection(contentEl);
+        // section 1: reusable actions
+        contentEl.createEl('h3', {text:"Reusable actions"});
+
+        
     }
     
 }
