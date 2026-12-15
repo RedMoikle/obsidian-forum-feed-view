@@ -1,7 +1,7 @@
 {
 	"id": "forum-feed",
 	"name": "Forum Feed",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"minAppVersion": "1.10.0",
 	"description": "Display notes as a card-based feed with customisable action buttons.",
 	"author": "Michael Stickler",

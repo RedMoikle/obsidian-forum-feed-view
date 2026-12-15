@@ -50,60 +50,86 @@ Templater and QuickAdd actions require their respective community plugins to be 
 2. Add a view.
 3. Select **Forum Feed** as the view type.
 4. Configure the Base query and visible properties normally.
-5. Configure `actions` and `buttons` in the view's configuration.
+5. Open the Forum Feed view options and enable **Show "Configure actions" button**.
+6. Select **Configure actions** in the view toolbar to open the configuration modal.
 
-> The current release configures action and button arrays by editing the `.base` file. A graphical configuration modal is planned for a future release.
+The configuration button is hidden by default. The toggle is a setting for each Forum Feed view.
 
 ## Configuration
 
-Forum Feed reads two view configuration arrays:
+Use the **Configure actions** modal to manage the actions and buttons stored in the `.base` view configuration. Changes are not written to the Base until you select **Save to base**.
 
-- `actions` defines the operations that can run.
-- `buttons` places those operations on each card.
+### Define reusable actions
 
-### Actions
+In the **Reusable actions** section, select **+ Add action**. For each action, configure:
+
+- **Action name**: The name shown when choosing an action for a button.
+- **Lucide icon**: Optional default icon.
+- **Engine**: The kind of operation to run.
+- **Target**: JavaScript code, a vault file path, an Obsidian command ID, a Templater template path, or a QuickAdd choice name, depending on the selected engine.
+- **Default params (JSON)**: Optional JSON values passed to the action.
+
+Actions can be reused by multiple buttons. Use the trash icon to remove an action.
+
+### Add card buttons
+
+In the **Card buttons** section, select **+ Add Button**. Choose an action for the button, then optionally set:
+
+- **Label override**: Replaces the action name shown on the card.
+- **Icon override**: Replaces the action's default icon.
+- **Button params override (JSON)**: Values that override or extend the action's default parameters.
+
+Button parameters are merged over action parameters before the action runs. Each button appears in the footer of every card in the view. Use the trash icon to remove a button.
+
+Select **Save to base** to save both sections. Unsaved modal edits are discarded if you close the modal without saving.
+
+### Configuration format
+
+The modal stores the configuration as two arrays in the view:
+
+- `actions` defines the reusable operations.
+- `buttons` places those operations on cards.
+
+For example, the following action is equivalent to creating an action named “Copy Link”, choosing the **Inline JS** engine, and entering this code in **Target**:
 
 ```json
-[
-  {
-    "id": "copy-link",
-    "name": "Copy Link",
-    "icon": "link",
-    "engine": "js-inline",
-    "target": "await navigator.clipboard.writeText(`[[${ctx.file.basename}]]`); ctx.notice('Link copied');"
-  }
-]
+{
+  "name": "Copy Link",
+  "icon": "link",
+  "engine": "js-inline",
+  "target": "await ctx.copyLink(); ctx.notice('Link copied');"
+}
 ```
 
-Each action supports:
+The modal generates unique action and button IDs when saving. The stored action fields are:
 
 | Field | Required | Description |
 | --- | --- | --- |
-| `id` | Yes | Unique action identifier |
+| `id` | Generated | Unique action identifier |
 | `name` | Yes | Human-readable action name |
 | `icon` | No | Lucide icon name |
 | `engine` | Yes | Action engine |
 | `target` | Yes | Code, file path, command ID, template path, or QuickAdd choice name |
 | `params` | No | Parameters made available to the action |
 
-### Buttons
+Stored buttons have this shape:
 
 ```json
-[
-  {
-    "id": "copy-link-button",
-    "actionId": "copy-link",
-    "label": "Copy link",
-    "icon": "link"
+{
+  "actionId": "act-copy-link",
+  "label": "Copy link",
+  "icon": "link",
+  "params": {
+    "example": true
   }
-]
+}
 ```
 
-Each button supports:
+The modal generates a unique button `id` when saving. Button fields include:
 
 | Field | Required | Description |
 | --- | --- | --- |
-| `id` | Yes | Unique button identifier |
+| `id` | Generated | Unique button identifier |
 | `actionId` | Yes | ID of an action in `actions` |
 | `label` | No | Label override |
 | `icon` | No | Lucide icon override |
