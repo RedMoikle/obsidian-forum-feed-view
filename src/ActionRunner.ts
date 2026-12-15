@@ -17,6 +17,23 @@ interface AppWithCommands extends App {
         executeCommandById(id:string): void;
     };
 }
+interface TemplaterPlugin {
+    templater: {
+        append_template_to_active_file(templateFile:TFile):Promise<void>;
+    };
+}
+interface QuickAddPlugin {
+    api: {
+        executeChoice(choiceName:string, variables?:Record<string, unknown>): Promise<void>;
+    };
+}
+interface AppWithPlugins extends App {
+    plugins?: {
+        getPlugin(id:'templater-obsidian'):TemplaterPlugin | null;
+        getPlugin(id: 'quickadd'):QuickAddPlugin | null;
+    };
+}
+
 export class ActionRunner {
     constructor(private app: App) {}
 
@@ -33,6 +50,12 @@ export class ActionRunner {
                     break;
                 case 'command':
                     await this.runObsidianCommand(action.target, file);
+                    break;
+                case 'templater':
+                    await this.runTemplater(action.target, file);
+                    break;
+                case 'quickadd':
+                    await this.runQuickAdd(action.target, file, action.params);
                     break;
                 default:
                     new Notice(`Engine "${action.engine}" is not implemented yet`);
@@ -82,6 +105,33 @@ export class ActionRunner {
         }
         await this.runWithActiveFile(file, () => {
             commands.executeCommandById(commandId);
+        });
+    }
+    private async runTemplater(templatePath:string, file:TFile): Promise<void> {
+        const templater = (this.app as AppWithPlugins).plugins?.getPlugin('templater-obsidian');
+        if (!templater) {
+            throw new Error('Templater plugin is not installed or enabled.');
+        }
+        const templateFile = this.app.vault.getAbstractFileByPath(templatePath);
+        if (!(templateFile instanceof TFile)) {
+            throw new Error(`Template file not found: "${templatePath}"`);
+        }
+        await this.runWithActiveFile(file, async () => {
+            await templater.templater.append_template_to_active_file(templateFile);
+        });
+    }
+    private async runQuickAdd(
+        choiceName:string, 
+        file:TFile,
+        params?: Record<string, unknown>
+    ): Promise<void> {
+        const quickAdd = (this.app as AppWithPlugins).plugins?.getPlugin('quickadd');
+        if (!quickAdd?.api) {
+            throw new Error('QuickAdd plugin is not installed or enabled.');
+        }
+        await this.runWithActiveFile(file, async () => {
+            //also pass action.params into QuickAdd's variable dictionary if provided
+            await quickAdd.api.executeChoice(choiceName, params)
         });
     }
 }
