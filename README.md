@@ -1,108 +1,245 @@
-# Obsidian Sample Plugin
+# Forum Feed
 
-This is a sample plugin for Obsidian (https://obsidian.md).
+Forum Feed is an Obsidian Bases view that presents notes as compact forum-style cards.
 
-This project uses TypeScript to provide type checking and documentation.
-The repo depends on the latest plugin API (obsidian.d.ts) in TypeScript Definition format, which contains TSDoc comments describing what it does.
+Each card shows the note title, selected properties, a rendered Markdown preview, and optional custom action buttons. It is useful for feeds such as project trackers, reading queues, watchlists, audits, and task boards.
 
-This sample plugin demonstrates some of the basic functionality the plugin API can do.
+![Forum Feed preview](images/preview.png)
 
-- Adds a ribbon icon, which shows a Notice when clicked.
-- Adds a command "Open modal (simple)" which opens a Modal.
-- Adds a plugin setting tab to the settings page.
-- Registers a global click event and outputs a Notice on click.
-- Registers a global interval which logs 'setInterval' to the console.
+## Features
 
-## First time developing plugins?
+- Card-based layout for all notes returned by a Base query
+- Rendered Markdown previews
+- Property badges for the columns enabled in the Base view
+- Compact previews with expandable full content
+- Separate controls for long notes
+- Clickable note titles and internal Markdown links
+- Custom action buttons
+- Inline JavaScript, vault JavaScript files, Obsidian commands, Templater templates, and QuickAdd choices
+- Button-specific parameter overrides
+- Desktop and mobile support
 
-Quick starting guide for new plugin devs:
+## Requirements
 
-- Check if [someone already developed a plugin for what you want](https://obsidian.md/plugins)! There might be an existing plugin similar enough that you can partner up with.
-- Make a copy of this repo as a template with the "Use this template" button (login to GitHub if you don't see it).
-- Clone your repo to a local development folder. For convenience, you can place this folder in your `.obsidian/plugins/your-plugin-name` folder.
-- Install NodeJS, then run `npm i` in the command line under your repo folder.
-- Run `npm run dev` to compile your plugin from `src/main.ts` to `main.js`.
-- Make changes to `src/main.ts` (or create new `.ts` files). Those changes should be automatically compiled into `main.js`.
-- Reload Obsidian to load the new version of your plugin.
-- Enable plugin in settings window.
-- For updates to the Obsidian API run `npm update` in the command line under your repo folder.
+Forum Feed requires Obsidian 1.10.0 or newer.
 
-## Releasing new releases
+Templater and QuickAdd actions require their respective community plugins to be installed and enabled. Inline JavaScript and JavaScript files run inside Obsidian and can access the local vault through the provided action context.
 
-- Update your `manifest.json` with your new version number, such as `1.0.1`, and the minimum Obsidian version required for your latest release.
-- Update your `versions.json` file with `"new-plugin-version": "minimum-obsidian-version"` so older versions of Obsidian can download an older version of your plugin that's compatible.
-- Create new GitHub release using your new version number as the "Tag version". Use the exact version number, don't include a prefix `v`. See here for an example: https://github.com/obsidianmd/obsidian-sample-plugin/releases
-- Upload the files `manifest.json`, `main.js`, `styles.css` as binary attachments. Note: The manifest.json file must be in two places, first the root path of your repository and also in the release.
-- Publish the release.
+> [!WARNING]
+> **Only use scripts and `.base` configurations from sources you trust.** Forum Feed buttons can execute JavaScript code with access to your vault and system environment. A malicious or poorly written script may read, modify, or delete your data. Prefer scripts that you create yourself and review every script before attaching it to a button.
 
-> You can simplify the version bump process by running `npm version patch`, `npm version minor` or `npm version major` after updating `minAppVersion` manually in `manifest.json`.
-> The command will bump version in `manifest.json` and `package.json`, and add the entry for the new version to `versions.json`
+## Installation
 
-## Adding your plugin to the community plugin list
+### Community plugins
 
-- Check the [plugin guidelines](https://docs.obsidian.md/Plugins/Releasing/Plugin+guidelines).
-- Publish an initial version.
-- Make sure you have a `README.md` file in the root of your repo.
-- Make a pull request at https://github.com/obsidianmd/obsidian-releases to add your plugin.
+1. Open **Settings** > **Community plugins**.
+2. Browse for **Forum Feed**.
+3. Install and enable the plugin.
 
-## How to use
+### Manual installation
 
-- Clone this repo.
-- Make sure your NodeJS is at least v18 (`node --version`).
-- `npm i` to install dependencies.
-- `npm run dev` to start compilation in watch mode.
+1. Download `main.js`, `manifest.json`, and `styles.css` from the latest GitHub release.
+2. Create a folder named `forum-feed` inside `.obsidian/plugins/`.
+3. Copy the downloaded files into that folder.
+4. Reload Obsidian.
+5. Enable **Forum Feed** under **Community plugins**.
 
-## Manually installing the plugin
+## Create a Forum Feed view
 
-- Copy over `main.js`, `styles.css`, `manifest.json` to your vault `VaultFolder/.obsidian/plugins/your-plugin-id/`.
+1. Open or create a `.base` file.
+2. Add a view.
+3. Select **Forum Feed** as the view type.
+4. Configure the Base query and visible properties normally.
+5. Configure `actions` and `buttons` in the view's configuration.
 
-## Improve code quality with eslint
+> The current release configures action and button arrays by editing the `.base` file. A graphical configuration modal is planned for a future release.
 
-- [ESLint](https://eslint.org/) is a tool that analyzes your code to quickly find problems. You can run ESLint against your plugin to find common bugs and ways to improve your code.
-- This project already has eslint preconfigured, you can invoke a check by running`npm run lint`
-- Together with a custom eslint [plugin](https://github.com/obsidianmd/eslint-plugin) for Obsidan specific code guidelines.
-- A GitHub action is preconfigured to automatically lint every commit on all branches.
+## Configuration
 
-## Document your code with TSDoc
+Forum Feed reads two view configuration arrays:
 
-- The sample code documents its classes, functions and settings with [TSDoc](https://tsdoc.org/) comments (`/** ... */`).
-- Your editor shows these comments when you hover over a name or pick it from autocomplete, the same way it shows the documentation in `obsidian.d.ts`.
-- You can document your own code the same way if you like. It is optional, and most helpful where a name alone does not explain what something does.
+- `actions` defines the operations that can run.
+- `buttons` places those operations on each card.
 
-## Funding URL
+### Actions
 
-You can include funding URLs where people who use your plugin can financially support it.
+```json
+[
+  {
+    "id": "copy-link",
+    "name": "Copy Link",
+    "icon": "link",
+    "engine": "js-inline",
+    "target": "await navigator.clipboard.writeText(`[[${ctx.file.basename}]]`); ctx.notice('Link copied');"
+  }
+]
+```
 
-The simple way is to set the `fundingUrl` field to your link in your `manifest.json` file:
+Each action supports:
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `id` | Yes | Unique action identifier |
+| `name` | Yes | Human-readable action name |
+| `icon` | No | Lucide icon name |
+| `engine` | Yes | Action engine |
+| `target` | Yes | Code, file path, command ID, template path, or QuickAdd choice name |
+| `params` | No | Parameters made available to the action |
+
+### Buttons
+
+```json
+[
+  {
+    "id": "copy-link-button",
+    "actionId": "copy-link",
+    "label": "Copy link",
+    "icon": "link"
+  }
+]
+```
+
+Each button supports:
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `id` | Yes | Unique button identifier |
+| `actionId` | Yes | ID of an action in `actions` |
+| `label` | No | Label override |
+| `icon` | No | Lucide icon override |
+| `params` | No | Parameter overrides for this button |
+
+Button parameters are merged over action parameters before the action runs.
+
+## Action engines
+
+> [!WARNING]
+> JavaScript actions can run arbitrary code in Obsidian. Only enable inline code or JavaScript files that you have created or obtained from a trusted source. Review the complete script before using it, especially scripts shared in downloaded bases or repositories.
+
+### Inline JavaScript
+
+Use `js-inline` to run JavaScript directly from the view configuration.
+
+The script receives an `ctx` object:
+
+| Member | Description |
+| --- | --- |
+| `ctx.app` | Obsidian app instance |
+| `ctx.file` | Current card's `TFile` |
+| `ctx.params` | Merged action and button parameters |
+| `ctx.notice(message)` | Show an Obsidian notice |
+| `ctx.getProp(key)` | Get a frontmatter property |
+| `ctx.setProp(key, value)` | Set or replace a frontmatter property |
+| `ctx.setProps(updates)` | Set or replace multiple frontmatter properties |
+| `ctx.addTag(tag)` | Add a tag |
+| `ctx.copyLink()` | Copy the note's Markdown link |
+| `ctx.createNote(path, frontmatter, body)` | Create a Markdown note |
+
+Inline scripts can use `await` directly.
+
+### JavaScript file
+
+Set `engine` to `js-file` and `target` to the vault-relative path of a JavaScript file:
 
 ```json
 {
-	"fundingUrl": "https://buymeacoffee.com"
+  "id": "run-script",
+  "name": "Run script",
+  "icon": "square-terminal",
+  "engine": "js-file",
+  "target": "Scripts/forum-action.js",
+  "params": {
+    "example": true
+  }
 }
 ```
 
-If you have multiple URLs, you can also do:
+JavaScript files receive the same `ctx` object as inline scripts.
+
+### Obsidian command
+
+Set `engine` to `command` and `target` to an Obsidian command ID:
 
 ```json
 {
-	"fundingUrl": {
-		"Buy Me a Coffee": "https://buymeacoffee.com",
-		"GitHub Sponsor": "https://github.com/sponsors",
-		"Patreon": "https://www.patreon.com/"
-	}
+  "id": "toggle-bookmark",
+  "name": "Toggle bookmark",
+  "icon": "bookmark",
+  "engine": "command",
+  "target": "bookmarks:add"
 }
 ```
 
-## API Documentation
+The card's note is temporarily opened in a tab while the command runs, then the previous tab is restored.
 
-See https://docs.obsidian.md
+### Templater
 
-## Contributing to this sample plugin
+Set `engine` to `templater` and `target` to the vault-relative path of a Templater template.
 
-Only collaborators can open pull requests in this repository. To propose a change:
+Templater must be installed and enabled.
 
-1. Fork the repository and commit the change on a branch in your fork.
-2. [Open an issue](https://github.com/obsidianmd/obsidian-sample-plugin/issues/new) that explains the change and why it is needed, and links your branch or commit.
-3. A maintainer reviews the proposal and, if it is accepted, lands the change.
+### QuickAdd
 
-If you created your plugin from this template, remove this section from your README.
+Set `engine` to `quickadd` and `target` to the name of a QuickAdd choice.
+
+QuickAdd must be installed and enabled. The action's merged parameters are passed to the QuickAdd choice.
+
+## Property display
+
+The property badges use the property order and display names selected in the Base view toolbar. Missing values and falsy values are omitted.
+
+The note title is always shown separately and `file.basename` and `file.name` are excluded from the property badge row.
+
+## Markdown and interaction
+
+- Markdown previews are rendered using Obsidian's Markdown renderer.
+- Internal wikilinks and standard links are clickable.
+- Middle-clicking a note title or internal link opens the target in a new tab.
+- Long previews start compact and expand in stages.
+- Card bodies longer than the medium expanded limit receive a **Show full note** control.
+- Empty notes display an **Empty note** placeholder.
+
+## Development
+
+Requirements:
+
+- Node.js 18 or newer
+- npm
+
+```bash
+npm install
+npm run dev
+npm run build
+npm run lint
+```
+
+During development, copy or symlink the plugin folder into a test vault's `.obsidian/plugins/forum-feed/` directory. Use **Reload app with plugins** or restart Obsidian after rebuilding.
+
+Release artifacts are:
+
+- `main.js`
+- `manifest.json`
+- `styles.css`
+
+Do not commit `node_modules/` or generated build output.
+
+## Privacy
+
+Forum Feed does not send vault data to external services or collect telemetry. Actions that invoke JavaScript, Templater, QuickAdd, or external integrations operate according to those features and their own plugins.
+
+## Contributing
+
+Contributions and bug reports are welcome.
+
+1. Fork the repository.
+2. Create a focused branch.
+3. Make and test your change.
+4. Open a pull request with a clear description and any relevant screenshots.
+
+Issues: [https://github.com/RedMoikle/obsidian-forum-feed-view/issues](https://github.com/RedMoikle/obsidian-forum-feed-view/issues)
+
+## License
+
+Forum Feed is licensed under the [MIT License](LICENSE).
+
+Copyright (c) 2026 Michael Stickler

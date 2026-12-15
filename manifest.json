@@ -1,9 +1,9 @@
 {
 	"id": "forum-feed",
 	"name": "Forum Feed",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"minAppVersion": "1.10.0",
-	"description": "my first obsidian plugin, a bases view that includes interactible buttons to trigger customisable functions ",
+	"description": "Display notes as a card-based feed with customisable action buttons.",
 	"author": "Michael Stickler",
 	"authorUrl": "",
 	"fundingUrl": "",
