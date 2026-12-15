@@ -36,7 +36,7 @@ export default defineConfig(
 				{
 					acronyms: ['JS', 'JSON', 'ID'],
 					brands: ['QuickAdd', 'Lucide', 'Templater'],
-					ignoreRegex: ['\\b[a-z0-9]+(-[a-z0-9]+)+\\b'],
+					ignoreRegex: ['\\b[a-z0-9]+(-[a-z0-9]+)+\\b', '^[+-]'],
 				}
 			]
 		}
