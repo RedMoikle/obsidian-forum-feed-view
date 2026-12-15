@@ -30,11 +30,14 @@ Templater and QuickAdd actions require their respective community plugins to be 
 
 ## Installation
 
-### Community plugins
+### Install with BRAT
 
-1. Open **Settings** > **Community plugins**.
-2. Browse for **Forum Feed**.
-3. Install and enable the plugin.
+1. Install and enable **BRAT** from **Settings** > **Community plugins** > **Browse**.
+2. Open **Settings** > **BRAT**.
+3. Select **Add Beta plugin** and enter `RedMoikle/obsidian-forum-feed-view`.
+4. Add the plugin, then enable **Forum Feed** under **Settings** > **Community plugins**.
+
+BRAT can also check for updates to the plugin.
 
 ### Manual installation
 
