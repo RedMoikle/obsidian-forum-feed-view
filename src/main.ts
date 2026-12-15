@@ -295,10 +295,15 @@ class ForumFeedView extends BasesView {
 
 			//wire up the click event, passing both the button config and this card's file
 			btnEl.addEventListener('click', () => {
-        void (async() => {
-          await this.runAction(action, entry);
-        })();
-				
+				// Merge action defaults with button-specific overrides
+				const mergedAction: FeedActionConfig = {
+					...action,
+					params: {
+						...action.params,
+						...btnConfig.params
+					}
+				};
+				void this.runAction(mergedAction, entry);
 			});
 		}
 	}

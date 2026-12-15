@@ -21,4 +21,5 @@ export interface FeedButtonConfig {
     actionId:string; // points to a FeedActionConfig.id
     label?:string; //optional label override from the action
     icon?:string; //optional lucide icon override
+    params?:Record <string, unknown> //overrides or adds to action.params
 }
