@@ -36,7 +36,12 @@ export default defineConfig(
 				{
 					acronyms: ['JS', 'JSON', 'ID'],
 					brands: ['QuickAdd', 'Lucide', 'Templater'],
-					ignoreRegex: ['\\b[a-z0-9]+(-[a-z0-9]+)+\\b', '^[+-]'],
+					ignoreRegex: [
+						'\\b[a-z0-9]+(-[a-z0-9]+)+\\b', 
+						'^[+-]',
+						// Ignores code snippets containing method calls like ctx.notice(...) or trailing semicolons
+						'\\w+\\.\\w+\\(|;$',
+					],
 				}
 			]
 		}
