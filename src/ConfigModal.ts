@@ -1,4 +1,4 @@
-import { App, BasesViewConfig, Modal, Notice, Setting, setTooltip } from "obsidian";
+import { App, BasesViewConfig, Modal, Notice, Setting} from "obsidian";
 import { ActionEngine, FeedActionConfig, FeedButtonConfig } from "./types";
 
 export class FeedConfigModal extends Modal {
@@ -92,29 +92,35 @@ export class FeedConfigModal extends Modal {
                 );
             // row 2: Target & default params JSON
             new Setting(box)
-                .setName('Target & default params (JSON)')
+                .setName('Target')
+                .setDesc('Inline JS code, vault .js path, Obsidian command ID, template path, or QuickAdd choice')
                 .addTextArea((area) =>
                     area
-                        .setPlaceholder('Code snippet, file path (JS script/Templater template), command ID or choice name (QuickAdd)')
+                        .setPlaceholder('ctx.notice("Hello!");')
                         .setValue(action.target)
                         .onChange((val) => {
                             action.target = val;
                         })
-                )
-                .addText((text) =>
-                    text
-                        .setPlaceholder('{"days": 7}')
-                        .setValue(action.params ? JSON.stringify(action.params) : '')
+                );
+
+            // Row 3: Default Params (multi-line JSON textarea)
+            new Setting(box)
+                .setName('Default params (JSON)')
+                .addTextArea((area) => {
+                    area.inputEl.addClass('forum-feed-json-area');
+                    area.setPlaceholder('{\n  "days": 7\n}')
+                        .setValue(action.params ? JSON.stringify(action.params, null, 2) : '')
                         .onChange((val) => {
                             try {
                                 action.params = val.trim()
                                     ? (JSON.parse(val) as Record<string, unknown>)
                                     : undefined;
                             } catch {
-                                //ignore incomplete json while user is still typing
+                                // Ignore incomplete JSON while user is still typing
                             }
-                        })
-                );
+                        });
+                });
+
         });
 
         // "+ Add action" button
@@ -132,12 +138,13 @@ export class FeedConfigModal extends Modal {
         )
     }
 
-    private renderButtonsSection(containerEl:HTMLElement): void {
-        containerEl.createEl('h3', {text:'Card buttons'});
+    private renderButtonsSection(containerEl: HTMLElement): void {
+        containerEl.createEl('h3', { text: '2. Card buttons' });
 
         this.buttons.forEach((button, index) => {
             const box = containerEl.createDiv('forum-feed-config-item');
-            
+
+            // Row 1: Linked Action, Label Override, Icon Override, Delete
             new Setting(box)
                 .setName(`Button #${index + 1}`)
                 .addDropdown((drop) => {
@@ -156,18 +163,12 @@ export class FeedConfigModal extends Modal {
                             button.label = val.trim() || undefined;
                         })
                 )
-                .addText((text) => 
+                .addText((text) =>
                     text
-                        .setPlaceholder('Params JSON e.g. {"days": 1}')
-                        .setValue(button.params ? JSON.stringify(button.params): '')
+                        .setPlaceholder('Icon override (e.g. rotate-cw-fading-clock)')
+                        .setValue(button.icon ?? '')
                         .onChange((val) => {
-                            try {
-                                button.params = val.trim()
-                                    ? (JSON.parse(val) as Record<string, unknown>)
-                                    : undefined;
-                            } catch {
-                                // ignore incomplete json while user is still typing
-                            }
+                            button.icon = val.trim() || undefined;
                         })
                 )
                 .addExtraButton((btn) =>
@@ -179,14 +180,31 @@ export class FeedConfigModal extends Modal {
                             this.renderModal();
                         })
                 );
+
+            // Row 2: Button-Specific Params Override (multi-line JSON textarea)
+            new Setting(box)
+                .setName('Button params override (JSON)')
+                .addTextArea((area) => {
+                    area.inputEl.addClass('forum-feed-json-area');
+                    area.setPlaceholder('{\n  "easeDelta": -20\n}')
+                        .setValue(button.params ? JSON.stringify(button.params, null, 2) : '')
+                        .onChange((val) => {
+                            try {
+                                button.params = val.trim()
+                                    ? (JSON.parse(val) as Record<string, unknown>)
+                                    : undefined;
+                            } catch {
+                                // Ignore incomplete JSON while user is still typing
+                            }
+                        });
+                });
         });
 
-        //add new button
         new Setting(containerEl).addButton((btn) =>
             btn.setButtonText('+ Add Button').onClick(() => {
                 const firstAction = this.actions[0];
                 if (!firstAction) {
-                    new Notice('Create at least one Action first!');
+                    new Notice('Create at least one action first!');
                     return;
                 }
                 this.buttons.push({

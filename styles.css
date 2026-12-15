@@ -145,30 +145,68 @@
     align-items: center;
 }
 
-/* Configuration Modal */
+/* Widen Obsidian's outer .modal container whenever our config modal is inside it */
+.modal:has(.forum-feed-config-modal) {
+    width: 90vw;
+    max-width: 860px;
+}
+
 .forum-feed-config-modal {
     width: 100%;
-    max-width: 760px;
 }
 
 .forum-feed-config-item {
     border: 1px solid var(--background-modifier-border);
-    border-radius: 6px;
-    padding: 8px 12px;
-    margin-bottom: 10px;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
     background-color: var(--background-secondary);
 }
 
-/* Remove extra divider borders inside nested Setting rows */
+/* Stack label above controls so labels never get squished */
 .forum-feed-config-item .setting-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
     border-top: none;
-    padding: 6px 0;
+    padding: 8px 0;
 }
 
-/* Give the Target code/path box comfortable breathing room */
+/* Let the control row wrap naturally and fill 100% width */
+.forum-feed-config-item .setting-item-control {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    width: 100%;
+    gap: 8px;
+}
+
+/* Give text inputs and dropdowns comfortable minimum widths */
+.forum-feed-config-item input[type="text"],
+.forum-feed-config-item select {
+    flex: 1 1 150px;
+    min-width: 140px;
+}
+
+/* Make the Target textarea and Params box full-width and properly sized */
 .forum-feed-config-item textarea {
-    min-height: 72px;
-    min-width: 240px;
+    width: 100%;
+    min-height: 90px;
     font-family: var(--font-monospace);
     font-size: 0.85em;
+    resize: vertical;
+}
+
+/* Toolbar button styling (when toggled on in Configure view) */
+.forum-feed-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 10px;
+}
+
+.forum-feed-config-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8em;
+    cursor: pointer;
 }
