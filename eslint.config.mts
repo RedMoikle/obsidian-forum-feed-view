@@ -29,4 +29,16 @@ export default defineConfig(
 		},
 	},
 	...obsidianmd.configs.recommended,
+	{
+		rules: {
+			'obsidianmd/ui/sentence-case': [
+				'warn',
+				{
+					acronyms: ['JS', 'JSON', 'ID'],
+					brands: ['QuickAdd', 'Lucide', 'Templater'],
+					ignoreRegex: ['\\b[a-z0-9]+(-[a-z0-9]+)+\\b'],
+				}
+			]
+		}
+	}
 );
