@@ -4,6 +4,7 @@ import {
 } from 'obsidian';
 import { FeedButtonConfig, FeedActionConfig} from './types';
 import { ActionRunner } from './ActionRunner';
+import { FeedConfigModal } from './ConfigModal';
 
 const VIEW_TYPE = 'forum-feed';
 
@@ -21,6 +22,20 @@ class ForumFeedView extends BasesView {
 
 	public onDataUpdated(): void {
 		this.containerEl.empty();
+
+		//show configuration buttons if toggle is enabled
+		if (this.config.get('showConfigButton') === true) {
+			const toolbarEl = this.containerEl.createDiv('forum-feed-toolbar');
+			const configBtn = toolbarEl.createEl('button', {
+				cls: 'forum-feed-config-btn',
+				attr: {'aria-label': "Configure actions & buttons"}
+			});
+			setIcon(configBtn, 'settings');
+			configBtn.createSpan({text: "Configure actions"});
+			configBtn.addEventListener('click', () => {
+				new FeedConfigModal(this.app, this.config).open();
+			});
+		}
 
 		for (const group of this.data.groupedData) {
 			for (const entry of group.entries) {
@@ -320,7 +335,15 @@ export default class ForumFeedPlugin extends Plugin {
 			factory: (controller, containerEl) => {
 				return new ForumFeedView(controller, containerEl);
 
-			}
+			},
+			options: () => [
+				{
+					type: 'toggle',
+					key: 'showConfigButton',
+					displayName: 'Show "Configure actions" button',
+					default: false
+				}
+			]
 
 		});
 
