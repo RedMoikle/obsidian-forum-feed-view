@@ -58,7 +58,7 @@ export class ActionRunner {
                     await this.runQuickAdd(action.target, file, action.params);
                     break;
                 default:
-                    new Notice(`Engine "${action.engine}" is not implemented yet`);
+                    new Notice(`Engine "${String(action.engine)}" is not implemented yet`);
             }
         } catch (err) {
             console.error(`Forum Feed Action Error [${action.name}]:`, err);

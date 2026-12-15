@@ -19,6 +19,15 @@ export class ActionContext {
       frontmatter[key] = value;
     });
   }
+  //Set or update multiple frontmatter properties in a single file write
+  async setProps(updates: Record<string, unknown>): Promise<void> {
+      await this.app.fileManager.processFrontMatter(
+          this.file,
+          (frontmatter: Record<string, unknown>) => {
+              Object.assign(frontmatter, updates);
+          }
+      );
+  }
   async addTag(tag:string): Promise<void> {
     const cleanTag: string = tag.replace(/^#/, '').trim();
     if (!cleanTag) return;
