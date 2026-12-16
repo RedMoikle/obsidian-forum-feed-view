@@ -164,6 +164,7 @@ The script receives an `ctx` object:
 | `ctx.setProp(key, value)` | Set or replace a frontmatter property |
 | `ctx.setProps(updates)` | Set or replace multiple frontmatter properties |
 | `ctx.addTag(tag)` | Add a tag |
+| `ctx.removeTag(tag)` | Remove a tag |
 | `ctx.copyLink()` | Copy the note's Markdown link |
 | `ctx.createNote(path, frontmatter, body)` | Create a Markdown note |
 
