@@ -6,6 +6,9 @@ Each card shows the note title, selected properties, a rendered Markdown preview
 
 ![Forum Feed preview](images/preview.png)
 
+## AI Disclosure
+This has been an early exploration into typescript by me, a python developer. I have used copilot to assist with this project, since I needed this tool for my own self-organisation. The below readme and styles.css were mostly AI generated, and while learning the language I have been asking copilot for guidance on overall direction and best practices for typescript plugins.
+
 ## Features
 
 - Card-based layout for all notes returned by a Base query
