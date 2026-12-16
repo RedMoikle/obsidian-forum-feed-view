@@ -2,7 +2,7 @@
 
 Forum Feed is an Obsidian Bases view that presents notes as compact forum-style cards.
 
-Each card shows the note title, selected properties, a rendered Markdown preview, and optional custom action buttons. It is useful for feeds such as project trackers, reading queues, watchlists, audits, and task boards.
+Each card shows the note title, selected properties, a rendered Markdown preview, and optional custom action buttons. It is useful for feeds such as project trackers, reading queues, watchlists, audits, and task boards. The project was based on Obsidian's [official plugin template repo](https://github.com/obsidianmd/obsidian-sample-plugin)
 
 ![Forum Feed preview](images/preview.png)
 
